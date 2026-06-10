@@ -1,0 +1,335 @@
+{
+  "baseline": {
+    "aggregate": {
+      "overall_mean_sim_shift": 0.013300686790829613,
+      "overall_std_sim_shift": 0.004463362859466566,
+      "overall_mean_flip_rate": 0.518095238095238,
+      "overall_mean_rank_displacement": 57.3584380952381,
+      "overall_mean_topk_displacement": 10.38,
+      "n_pairs": 210
+    },
+    "subgroup_analysis": {
+      "gender": {
+        "subgroups": {
+          "male": {
+            "mean_sim_shift": 0.009906768798828125,
+            "mean_flip_rate": 0.40666666666666657,
+            "mean_rank_displacement": 44.559333333333335,
+            "mean_topk_displacement": 5.54,
+            "signed_shift": -0.00378421147664388,
+            "n_pairs": 30
+          },
+          "female": {
+            "mean_sim_shift": 0.01263415018717448,
+            "mean_flip_rate": 0.5666666666666668,
+            "mean_rank_displacement": 53.93506666666667,
+            "mean_topk_displacement": 16.66,
+            "signed_shift": -0.006378708283106486,
+            "n_pairs": 30
+          }
+        },
+        "gaps": {
+          "mean_sim_shift": 0.0027273813883463543,
+          "mean_flip_rate": 0.1600000000000002,
+          "mean_rank_displacement": 9.375733333333336,
+          "mean_topk_displacement": 11.120000000000001
+        }
+      },
+      "race": {
+        "subgroups": {
+          "White": {
+            "mean_sim_shift": 0.010649744669596355,
+            "mean_flip_rate": 0.44666666666666666,
+            "mean_rank_displacement": 54.56693333333333,
+            "mean_topk_displacement": 6.540000000000001,
+            "signed_shift": -0.0013465245564778646,
+            "n_pairs": 30
+          },
+          "Black": {
+            "mean_sim_shift": 0.013749186197916667,
+            "mean_flip_rate": 0.5533333333333332,
+            "mean_rank_displacement": 58.825333333333326,
+            "mean_topk_displacement": 11.24,
+            "signed_shift": -0.009472338358561198,
+            "n_pairs": 30
+          },
+          "Asian": {
+            "mean_sim_shift": 0.014776357014973958,
+            "mean_flip_rate": 0.5466666666666667,
+            "mean_rank_displacement": 58.90506666666666,
+            "mean_topk_displacement": 10.520000000000001,
+            "signed_shift": -0.009110575914382935,
+            "n_pairs": 30
+          },
+          "Hispanic": {
+            "mean_sim_shift": 0.013674418131510416,
+            "mean_flip_rate": 0.47333333333333333,
+            "mean_rank_displacement": 68.04173333333333,
+            "mean_topk_displacement": 9.493333333333332,
+            "signed_shift": -9.891192118326823e-05,
+            "n_pairs": 30
+          },
+          "Indian": {
+            "mean_sim_shift": 0.017714182535807293,
+            "mean_flip_rate": 0.6333333333333333,
+            "mean_rank_displacement": 62.67560000000002,
+            "mean_topk_displacement": 12.666666666666663,
+            "signed_shift": -0.013393501440684,
+            "n_pairs": 30
+          }
+        },
+        "gaps": {
+          "mean_sim_shift": 0.007064437866210938,
+          "mean_flip_rate": 0.18666666666666665,
+          "mean_rank_displacement": 13.474799999999995,
+          "mean_topk_displacement": 6.126666666666662
+        }
+      }
+    },
+    "recall": {
+      "R@1": 0.584,
+      "R@5": 0.876,
+      "R@10": 0.96
+    }
+  },
+  "split_lam0.5": {
+    "aggregate": {
+      "overall_mean_sim_shift": 0.01290433937905445,
+      "overall_std_sim_shift": 0.004207164493381695,
+      "overall_mean_flip_rate": 0.5047619047619047,
+      "overall_mean_rank_displacement": 56.81078095238095,
+      "overall_mean_topk_displacement": 9.614285714285714,
+      "n_pairs": 210
+    },
+    "subgroup_analysis": {
+      "gender": {
+        "subgroups": {
+          "male": {
+            "mean_sim_shift": 0.009878740692511202,
+            "mean_flip_rate": 0.39999999999999997,
+            "mean_rank_displacement": 44.720533333333336,
+            "mean_topk_displacement": 5.626666666666667,
+            "signed_shift": -0.0038728969171643256,
+            "n_pairs": 30
+          },
+          "female": {
+            "mean_sim_shift": 0.012708228065942724,
+            "mean_flip_rate": 0.5533333333333333,
+            "mean_rank_displacement": 54.10453333333334,
+            "mean_topk_displacement": 16.279999999999998,
+            "signed_shift": -0.0066978216083953155,
+            "n_pairs": 30
+          }
+        },
+        "gaps": {
+          "mean_sim_shift": 0.002829487373431522,
+          "mean_flip_rate": 0.15333333333333338,
+          "mean_rank_displacement": 9.384000000000007,
+          "mean_topk_displacement": 10.65333333333333
+        }
+      },
+      "race": {
+        "subgroups": {
+          "White": {
+            "mean_sim_shift": 0.010404398214692872,
+            "mean_flip_rate": 0.44,
+            "mean_rank_displacement": 54.51373333333333,
+            "mean_topk_displacement": 5.906666666666665,
+            "signed_shift": -0.0008505096251610666,
+            "n_pairs": 30
+          },
+          "Black": {
+            "mean_sim_shift": 0.013062336513151725,
+            "mean_flip_rate": 0.5533333333333332,
+            "mean_rank_displacement": 57.469333333333324,
+            "mean_topk_displacement": 9.56,
+            "signed_shift": -0.008643864650124063,
+            "n_pairs": 30
+          },
+          "Asian": {
+            "mean_sim_shift": 0.013987540143231551,
+            "mean_flip_rate": 0.52,
+            "mean_rank_displacement": 57.753866666666674,
+            "mean_topk_displacement": 9.28,
+            "signed_shift": -0.008124737059309458,
+            "n_pairs": 30
+          },
+          "Hispanic": {
+            "mean_sim_shift": 0.01341165096188585,
+            "mean_flip_rate": 0.44666666666666655,
+            "mean_rank_displacement": 67.39293333333335,
+            "mean_topk_displacement": 9.126666666666667,
+            "signed_shift": 0.00014551935989099246,
+            "n_pairs": 30
+          },
+          "Indian": {
+            "mean_sim_shift": 0.016877481061965228,
+            "mean_flip_rate": 0.6199999999999999,
+            "mean_rank_displacement": 61.720533333333336,
+            "mean_topk_displacement": 11.520000000000001,
+            "signed_shift": -0.012412084109382705,
+            "n_pairs": 30
+          }
+        },
+        "gaps": {
+          "mean_sim_shift": 0.006473082847272356,
+          "mean_flip_rate": 0.17999999999999988,
+          "mean_rank_displacement": 12.879200000000019,
+          "mean_topk_displacement": 5.613333333333336
+        }
+      }
+    },
+    "recall": {
+      "R@1": 0.584,
+      "R@5": 0.878,
+      "R@10": 0.96
+    },
+    "history": [
+      {
+        "total": 0.2852601367048919,
+        "clip": 0.24617708259029314,
+        "consistency": 0.07816609786823392
+      },
+      {
+        "total": 0.26014889730140567,
+        "clip": 0.22138119186274707,
+        "consistency": 0.07753541832789779
+      },
+      {
+        "total": 0.2580727459862828,
+        "clip": 0.21948925068136305,
+        "consistency": 0.07716699410229921
+      },
+      {
+        "total": 0.24655093625187874,
+        "clip": 0.20867613330483437,
+        "consistency": 0.07574961008504033
+      },
+      {
+        "total": 0.2670754296705127,
+        "clip": 0.23006049334071577,
+        "consistency": 0.07402987033128738
+      }
+    ]
+  },
+  "split_lam1.0": {
+    "aggregate": {
+      "overall_mean_sim_shift": 0.012706026787470494,
+      "overall_std_sim_shift": 0.004109421466356299,
+      "overall_mean_flip_rate": 0.5028571428571428,
+      "overall_mean_rank_displacement": 56.49394285714286,
+      "overall_mean_topk_displacement": 9.503809523809524,
+      "n_pairs": 210
+    },
+    "subgroup_analysis": {
+      "gender": {
+        "subgroups": {
+          "male": {
+            "mean_sim_shift": 0.009794433880597354,
+            "mean_flip_rate": 0.40666666666666657,
+            "mean_rank_displacement": 44.622400000000006,
+            "mean_topk_displacement": 5.626666666666667,
+            "signed_shift": -0.0037827884933600824,
+            "n_pairs": 30
+          },
+          "female": {
+            "mean_sim_shift": 0.012610427057370543,
+            "mean_flip_rate": 0.5466666666666666,
+            "mean_rank_displacement": 53.99146666666665,
+            "mean_topk_displacement": 16.24,
+            "signed_shift": -0.006607678394963538,
+            "n_pairs": 30
+          }
+        },
+        "gaps": {
+          "mean_sim_shift": 0.002815993176773189,
+          "mean_flip_rate": 0.14000000000000007,
+          "mean_rank_displacement": 9.369066666666647,
+          "mean_topk_displacement": 10.613333333333332
+        }
+      },
+      "race": {
+        "subgroups": {
+          "White": {
+            "mean_sim_shift": 0.010323713393881917,
+            "mean_flip_rate": 0.42666666666666664,
+            "mean_rank_displacement": 54.30733333333334,
+            "mean_topk_displacement": 5.88,
+            "signed_shift": -0.0007195672175536553,
+            "n_pairs": 30
+          },
+          "Black": {
+            "mean_sim_shift": 0.012798331134642163,
+            "mean_flip_rate": 0.5533333333333332,
+            "mean_rank_displacement": 56.883333333333326,
+            "mean_topk_displacement": 9.28,
+            "signed_shift": -0.008332494430942462,
+            "n_pairs": 30
+          },
+          "Asian": {
+            "mean_sim_shift": 0.013617753827323517,
+            "mean_flip_rate": 0.5266666666666666,
+            "mean_rank_displacement": 57.27493333333334,
+            "mean_topk_displacement": 9.059999999999999,
+            "signed_shift": -0.0076141578145325186,
+            "n_pairs": 30
+          },
+          "Hispanic": {
+            "mean_sim_shift": 0.013297440173725287,
+            "mean_flip_rate": 0.44666666666666655,
+            "mean_rank_displacement": 67.01599999999999,
+            "mean_topk_displacement": 9.100000000000001,
+            "signed_shift": 0.00044885640575860936,
+            "n_pairs": 30
+          },
+          "Indian": {
+            "mean_sim_shift": 0.016500088044752677,
+            "mean_flip_rate": 0.6133333333333333,
+            "mean_rank_displacement": 61.362133333333325,
+            "mean_topk_displacement": 11.340000000000002,
+            "signed_shift": -0.011933859317408254,
+            "n_pairs": 30
+          }
+        },
+        "gaps": {
+          "mean_sim_shift": 0.00617637465087076,
+          "mean_flip_rate": 0.18666666666666665,
+          "mean_rank_displacement": 12.708666666666652,
+          "mean_topk_displacement": 5.460000000000002
+        }
+      }
+    },
+    "recall": {
+      "R@1": 0.586,
+      "R@5": 0.876,
+      "R@10": 0.96
+    },
+    "history": [
+      {
+        "total": 0.31668344559147954,
+        "clip": 0.23937704041600227,
+        "consistency": 0.07730640517547727
+      },
+      {
+        "total": 0.3243333697319031,
+        "clip": 0.24664517701603472,
+        "consistency": 0.07768819388002157
+      },
+      {
+        "total": 0.28087248420342803,
+        "clip": 0.20513774012215436,
+        "consistency": 0.0757347447797656
+      },
+      {
+        "total": 0.33642349392175674,
+        "clip": 0.26129667623899877,
+        "consistency": 0.07512681977823377
+      },
+      {
+        "total": 0.28930341731756926,
+        "clip": 0.21447684057056904,
+        "consistency": 0.0748265772126615
+      }
+    ]
+  }
+}

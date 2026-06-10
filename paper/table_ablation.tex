@@ -1,0 +1,14 @@
+\begin{table}[t]
+\centering
+\caption{Ablation over consistency regularization strength $\lambda$ on held-out eval set. All models fine-tuned for 5 epochs.}
+\label{tab:ablation}
+\begin{tabular}{cccccc}
+\toprule
+$\lambda$ & Sim. Shift & Flip Rate & Top-5 Disp. & R@1 & R@5 \\
+\midrule
+0.0 & 0.0133 & 0.518 & 10.4 & 0.584 & 0.876 \\
+0.5 & 0.0129 & 0.505 & 9.6 & 0.584 & 0.878 \\
+1.0 & 0.0127 & 0.503 & 9.5 & 0.586 & 0.876 \\
+\bottomrule
+\end{tabular}
+\end{table}

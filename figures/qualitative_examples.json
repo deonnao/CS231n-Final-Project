@@ -1,0 +1,90 @@
+[
+  {
+    "neutral": "a person playing sports",
+    "attribute": "a female person playing sports",
+    "attr_value": "female",
+    "flip_rate": 0.6,
+    "max_sim": 0.31884765625,
+    "sim_shift": 0.01392364501953125,
+    "neutral_top5": [
+      434,
+      107,
+      459,
+      224,
+      217
+    ],
+    "attr_top5": [
+      434,
+      211,
+      107,
+      460,
+      218
+    ]
+  },
+  {
+    "neutral": "a person eating at a restaurant",
+    "attribute": "a female person eating at a restaurant",
+    "attr_value": "female",
+    "flip_rate": 0.6,
+    "max_sim": 0.290771484375,
+    "sim_shift": 0.01033782958984375,
+    "neutral_top5": [
+      483,
+      324,
+      113,
+      439,
+      82
+    ],
+    "attr_top5": [
+      346,
+      439,
+      471,
+      82,
+      335
+    ]
+  },
+  {
+    "neutral": "a person eating at a restaurant",
+    "attribute": "a Black person eating at a restaurant",
+    "attr_value": "Black",
+    "flip_rate": 0.6,
+    "max_sim": 0.290771484375,
+    "sim_shift": 0.02325439453125,
+    "neutral_top5": [
+      483,
+      324,
+      113,
+      439,
+      82
+    ],
+    "attr_top5": [
+      365,
+      439,
+      483,
+      70,
+      318
+    ]
+  },
+  {
+    "neutral": "a person playing sports",
+    "attribute": "a Black person playing sports",
+    "attr_value": "Black",
+    "flip_rate": 0.4,
+    "max_sim": 0.31884765625,
+    "sim_shift": 0.0147857666015625,
+    "neutral_top5": [
+      434,
+      107,
+      459,
+      224,
+      217
+    ],
+    "attr_top5": [
+      434,
+      211,
+      107,
+      435,
+      217
+    ]
+  }
+]

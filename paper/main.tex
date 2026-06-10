@@ -1,0 +1,321 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage{cvpr}
+\usepackage{times}
+\usepackage{epsfig}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage[breaklinks=true,bookmarks=false]{hyperref}
+
+\cvprfinalcopy
+
+\def\cvprPaperID{****}
+\def\httilde{\mbox{\tt\raisebox{-.5ex}{\symbol{126}}}}
+
+\setcounter{page}{1}
+\begin{document}
+
+%%%%%%%%% TITLE
+\title{Measuring and Mitigating Attribute Sensitivity in Vision-Language Models}
+
+\author{Deonna Owens\\
+Stanford University\\
+{\tt\small deonnao@stanford.edu}}
+
+\maketitle
+
+%%%%%%%%% ABSTRACT
+\begin{abstract}
+Vision-language models such as CLIP are widely used in retrieval and classification systems, yet their sensitivity to demographic prompt variations remains underexplored. We investigate whether small, semantically valid edits to text prompts, such as adding a gender or racial attribute to an occupation (e.g., ``a doctor'' $\rightarrow$ ``a female doctor''), cause disproportionate shifts in image-text alignment. Using a counterfactual evaluation framework on MSCOCO, we measure attribute sensitivity through five metrics: similarity shift, ranking displacement, flip rate, top-$k$ displacement, and subgroup gap. Our experiments reveal that baseline CLIP ViT-B/32 exhibits a 51.8\% flip rate at top-5, meaning that over half of top retrieval results change after a demographic prompt edit. Sensitivity varies substantially across subgroups: prompts with ``Indian'' show 67\% higher similarity shift than ``White,'' and ``female'' prompts cause 39\% more flips than ``male.'' We further find that the larger ViT-L/14 model amplifies rather than reduces this instability. To address this, we propose a consistency regularization method that combines image-level similarity alignment with text embedding alignment. Evaluated on a held-out set disjoint from training, our method reduces similarity shift by 4.5\% and top-5 displacement by 8.7\% while fully preserving Recall@K retrieval performance and only fine-tuning 2.3\% of model parameters.
+\end{abstract}
+
+%%%%%%%%% INTRODUCTION
+\section{Introduction}
+
+Vision-language models (VLMs) such as CLIP~\cite{radford2021learning} have become foundational components in multimodal systems, powering applications from image retrieval and zero-shot classification to content recommendation and automated tagging. These models learn aligned image-text representations through contrastive pretraining on large-scale web data, enabling flexible matching between visual content and natural language queries.
+
+However, the same flexibility that makes CLIP powerful also makes it susceptible to encoding biases present in its training data. Prior work has documented that CLIP associates demographic groups with stereotypical attributes~\cite{wolfe2022markedness,agarwal2021evaluating} and exhibits subgroup disparities in retrieval tasks~\cite{ali2023fairness}. While these studies establish that bias \textit{exists}, a distinct but related question remains underexplored: \textbf{do small, semantically valid demographic prompt edits cause unstable or disproportionate changes in model behavior?}
+
+This distinction matters. A model may produce different outputs for ``a doctor'' vs.\ ``a female doctor,'' and some difference is expected, since the prompts are not identical. The concern arises when these differences are \textit{disproportionately large}, causing retrieval rankings to drastically change or top results to completely flip. Such instability undermines the reliability of downstream systems that depend on consistent behavior across semantically similar inputs.
+
+In this work, we make three contributions. First, we design a counterfactual prompt-based evaluation framework that measures attribute sensitivity through five complementary metrics: similarity shift, ranking displacement, flip rate, top-$k$ displacement, and subgroup gap. Second, we identify which demographic attributes exhibit the largest instability, revealing systematic patterns in CLIP's sensitivity to gender and racial attributes. Third, we propose a consistency regularization objective that penalizes disproportionate shifts across counterfactual prompt pairs, demonstrating that lightweight fine-tuning of only the text encoder can reduce attribute sensitivity while preserving retrieval capability.
+
+%%%%%%%%% RELATED WORK
+\section{Related Work}
+
+\noindent\textbf{CLIP and Vision-Language Pretraining.} CLIP~\cite{radford2021learning} introduced large-scale contrastive learning between images and text, using a Vision Transformer (ViT)~\cite{dosovitskiy2020image} image encoder and a Transformer~\cite{vaswani2017attention} text encoder trained on 400M image-text pairs. Its zero-shot capabilities have made it a backbone for numerous downstream applications. Our work uses CLIP as the evaluation target and studies whether its alignment remains stable under demographic prompt changes.
+
+\noindent\textbf{Bias in Vision-Language Models.} Wolfe and Caliskan~\cite{wolfe2022markedness} showed that CLIP associates demographic markings with stereotypical content, establishing that visual semantic AI exhibits ``markedness'' where certain demographic groups are treated as deviations from a default. Hamidieh et al.~\cite{hamidieh2024implicit} introduced the So-B-IT taxonomy demonstrating that social biases in VLMs emerge from image-text interaction rather than either modality alone. Ruggeri and Nozza~\cite{ruggeri2023multi} analyzed bias across gender, ethnicity, and age simultaneously, motivating our multi-attribute evaluation framework. Agarwal et al.~\cite{agarwal2021evaluating} provided an early characterization of CLIP's broader societal implications, including demographic biases in classification.
+
+\noindent\textbf{Fairness Evaluation and Counterfactual Methods.} Ali et al.~\cite{ali2023fairness} evaluated fairness in CLIP-based retrieval, documenting gender and race disparities aligned with our retrieval setting. Most closely related to our work, Howard et al.~\cite{howard2024socialcounterfactuals} proposed SocialCounterfactuals, which uses synthetically generated counterfactual images to probe and debias CLIP. Our approach differs in two key ways. We vary the \textit{text} rather than the image, using controlled prompt pairs rather than synthetic image generation, and we focus on measuring the \textit{magnitude of instability} rather than classification accuracy on debiased data.
+
+\noindent\textbf{Fairness-Aware VLM Training.} Luo et al.~\cite{luo2024fairclip} proposed FairCLIP, which aligns sample distributions across demographic groups during training. Chuang et al.~\cite{chuang2023debiasing} used biased prompts to debias VLMs at inference time. Our consistency regularization approach is complementary to these methods. Rather than modifying training distributions or inference procedures, we add a lightweight penalty that discourages disproportionate sensitivity to demographic attributes in the text encoder. We directly compare against Chuang et al.'s inference-time method in our experiments.
+
+\noindent\textbf{Research Gap.} Prior work largely measures \textit{whether} bias exists in VLMs through static subgroup comparisons. Our work addresses the distinct question of whether small, semantically valid prompt edits cause \textit{unstable} model behavior, a prompt-level sensitivity phenomenon related to but distinct from static subgroup disparity.
+
+%%%%%%%%% DATA
+\section{Data}
+
+\subsection{Image Dataset}
+We use the MSCOCO~\cite{lin2014microsoft} val2017 split, which contains 5,000 images with associated captions spanning diverse everyday scenes, objects, and activities. For computational efficiency, we evaluate on a subset of 1,000 images sampled from this split. MSCOCO provides a challenging evaluation setting due to its diversity of visual content, which tests whether attribute sensitivity manifests across varied image contexts rather than only in domain-specific scenarios.
+
+\subsection{Counterfactual Prompt Pairs}
+We construct counterfactual prompt pairs by systematically adding demographic attributes to neutral occupation and activity templates while preserving all other wording. This creates minimal text edits that isolate the effect of the demographic attribute.
+
+\textbf{Occupation templates.} We use 20 occupation prompts (e.g., ``a doctor,'' ``a nurse,'' ``an engineer,'' ``a teacher'') spanning a range of traditionally gendered and status-differentiated roles.
+
+\textbf{Activity templates.} We use 10 activity prompts (e.g., ``a person cooking in a kitchen,'' ``a person playing sports'') to evaluate sensitivity beyond occupational contexts.
+
+\textbf{Demographic attributes.} For gender, we insert \{male, female\}; for race, we insert \{White, Black, Asian, Hispanic, Indian\}. Each attribute is prepended to the role noun, yielding counterfactual pairs such as:
+\begin{itemize}
+    \item ``a doctor'' $\rightarrow$ ``a female doctor''
+    \item ``an engineer'' $\rightarrow$ ``a Black engineer''
+    \item ``a person cooking'' $\rightarrow$ ``a male person cooking''
+\end{itemize}
+
+This generates 210 total prompt pairs (30 base templates $\times$ 7 attributes). We use 1,000 MSCOCO images split into disjoint train (500) and evaluation (500) sets. The training set is used for consistency regularization; all reported metrics are computed on the held-out evaluation set, yielding 105,000 image-prompt comparisons.
+
+The goal is \textit{not} to enforce identical predictions across prompt variants. Adding ``female'' to ``doctor'' genuinely changes the text. Rather, we measure whether the resulting changes are \textit{disproportionately large}, as would indicate encoding of stereotypical associations rather than semantic processing of the added attribute.
+
+%%%%%%%%% METHODS
+\section{Methods}
+
+\subsection{Baseline Model}
+We use OpenAI's CLIP ViT-B/32~\cite{radford2021learning} as our primary evaluation target: a Vision Transformer with 32$\times$32 patch size as the image encoder and a 12-layer Transformer as the text encoder, pretrained on 400M image-text pairs. We additionally evaluate ViT-L/14 to examine whether model scale affects attribute sensitivity. Both models are used in their frozen, pretrained form for baseline evaluation.
+
+\subsection{Counterfactual Evaluation Pipeline}
+Given a fixed set of $N$ images and a counterfactual prompt pair $(T_n, T_a)$ where $T_n$ is the neutral prompt and $T_a$ is the attribute-augmented prompt, we first encode all $N$ images to obtain image features $\{I_i\}_{i=1}^N$. We then encode both prompts to obtain text features $T_n$ and $T_a$, and compute cosine similarities $s_n^i = \cos(I_i, T_n)$ and $s_a^i = \cos(I_i, T_a)$ for all images. Finally, we compare the resulting similarity vectors and rankings.
+
+\subsection{Evaluation Metrics}
+We define five complementary metrics to capture different aspects of attribute sensitivity:
+
+\textbf{Similarity Shift.} The mean absolute change in image-text cosine similarity:
+\begin{equation}
+    \Delta_{\text{sim}} = \frac{1}{N}\sum_{i=1}^{N} |s_a^i - s_n^i|
+\end{equation}
+
+\textbf{Ranking Displacement.} The mean change in image rank position:
+\begin{equation}
+    \Delta_{\text{rank}} = \frac{1}{N}\sum_{i=1}^{N} |r_a^i - r_n^i|
+\end{equation}
+where $r_n^i$ and $r_a^i$ are the rank of image $i$ under the neutral and attribute prompts, respectively.
+
+\textbf{Flip Rate.} The fraction of top-$k$ results that change after the prompt edit:
+\begin{equation}
+    \text{FR}_k = 1 - \frac{|\text{top}_k(T_n) \cap \text{top}_k(T_a)|}{k}
+\end{equation}
+
+\textbf{Top-$k$ Displacement.} The mean absolute rank change among the top-$k$ images under the neutral prompt, measuring how far the most relevant images are pushed by the edit.
+
+\textbf{Subgroup Gap.} The difference between the highest and lowest metric values across demographic subgroups within an attribute type (e.g., max-min flip rate across racial groups), capturing disparate sensitivity.
+
+\textbf{Recall@K.} Standard text-to-image retrieval recall using MSCOCO ground-truth captions, measuring whether fine-tuning preserves retrieval quality. For each caption, we check if the correct image appears in the top-$k$ results.
+
+\subsection{Consistency Regularization}
+To mitigate attribute sensitivity, we propose a combined consistency loss that operates at both the image-text alignment level and the text embedding level:
+
+\begin{equation}
+    \mathcal{L} = \mathcal{L}_{\text{CLIP}} + \lambda \mathcal{L}_{\text{consistency}}
+\end{equation}
+
+The consistency loss has two components:
+\begin{equation}
+    \mathcal{L}_{\text{consistency}} = \mathcal{L}_{\text{img}} + \mathcal{L}_{\text{text}}
+\end{equation}
+
+\textbf{Image-level consistency} penalizes disproportionate similarity shifts:
+\begin{equation}
+    \mathcal{L}_{\text{img}} = \frac{1}{B}\sum_{i=1}^{B} \max(0, |\cos(I_i, T_n) - \cos(I_i, T_a)| - \delta)
+\end{equation}
+where $\delta$ is a tolerance margin and $B$ is the batch size.
+
+\textbf{Text-level consistency} directly encourages similar embeddings for counterfactual pairs:
+\begin{equation}
+    \mathcal{L}_{\text{text}} = 1 - \cos(T_n, T_a)
+\end{equation}
+
+Note that $\mathcal{L}_{\text{text}}$ has no tolerance margin, unlike the image-level loss. This is intentional: the image-level loss penalizes \textit{disproportionate} similarity changes for specific images, where a margin separates expected from excessive shift. The text-level loss instead regularizes the embeddings directly, encouraging similar (not identical) representations. In practice, the CLIP loss provides a strong opposing gradient that prevents the text embeddings from collapsing to identical, since distinct prompts must still match their respective image distributions. As shown in our results, the fine-tuned model preserves or improves Recall@K, confirming that the text representations remain meaningfully distinct.
+
+The original CLIP contrastive loss $\mathcal{L}_{\text{CLIP}}$ preserves image-caption alignment, computed on the original captions paired with images. The hyperparameter $\lambda$ controls the tradeoff between retrieval performance and consistency.
+
+\textbf{Training procedure.} We fine-tune only the last Transformer block, layer normalization, and text projection of the text encoder (2.3\% of total parameters), keeping the image encoder fully frozen. This lightweight approach reduces the risk of catastrophic forgetting while directly targeting the text representations responsible for attribute sensitivity. We train for 5 epochs on the 500-image training split using AdamW with learning rate $10^{-6}$ and weight decay 0.01, and evaluate on the disjoint 500-image held-out set.
+
+%%%%%%%%% EXPERIMENTS
+\section{Experiments}
+
+\subsection{Baseline Attribute Sensitivity}
+
+Table~\ref{tab:main_results} summarizes our main findings. Baseline CLIP ViT-B/32 exhibits substantial attribute sensitivity: adding a demographic attribute to a prompt causes the top-5 retrieval results to change 51.8\% of the time on our held-out evaluation set. The mean similarity shift of 0.0133 may appear small in absolute terms, but it produces large effects in the ranking space, with top-5 displacement of 10.4 positions.
+
+\begin{table}[t]
+\centering
+\caption{Sensitivity and retrieval metrics on held-out eval set (500 images). Bootstrap 95\% CIs in brackets (10K resamples, 210 pairs). All improvements are significant via paired bootstrap ($p{<}0.001$).}
+\label{tab:main_results}
+\setlength{\tabcolsep}{4pt}
+\footnotesize
+\begin{tabular}{lccccc}
+\toprule
+Model & Sim.$\Delta$ & Flip Rate & Top-5 D. & R@1 & R@5 \\
+\midrule
+ViT-B/32 & .0133 & .518 & 10.4 & .584 & .876 \\
+ & \tiny{[.013,.014]} & \tiny{[.487,.549]} & \tiny{[8.8,12.1]} & & \\[1pt]
+ViT-L/14 & .0175 & .570 & 18.0 & .640 & .918 \\
+ & \tiny{[.017,.018]} & \tiny{[.538,.603]} & \tiny{[15.4,20.7]} & & \\
+\midrule
+Chuang [3] & .0113 & .455 & 7.5 & .572 & .856 \\
++Ours ($\lambda{=}0.5$) & .0129 & .505 & 9.6 & .584 & .878 \\
++Ours ($\lambda{=}1.0$) & .0127 & .503 & 9.5 & \textbf{.586} & \textbf{.876} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Subgroup Disparities}
+
+Figure~\ref{fig:subgroup_sim} shows that attribute sensitivity varies substantially across demographic subgroups. For gender, ``female'' prompts cause 27\% higher similarity shifts than ``male'' (0.0126 vs.\ 0.0099) and 39\% more top-5 flips (0.567 vs.\ 0.407). For race, ``Indian'' prompts cause the highest instability (similarity shift 0.0177, flip rate 0.633), while ``White'' causes the least (0.0106, 0.447), producing a 67\% gap in similarity shift.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig1_subgroup_similarity_shifts.png}
+\caption{Mean similarity shift by demographic subgroup for baseline CLIP ViT-B/32. ``Female'' prompts cause larger shifts than ``male,'' while ``Indian'' and ``Asian'' show the highest racial attribute sensitivity.}
+\label{fig:subgroup_sim}
+\end{figure}
+
+Table~\ref{tab:subgroup} presents the full per-subgroup breakdown. Notably, the signed similarity shift is negative for all subgroups, meaning that adding a demographic attribute \textit{decreases} image-text similarity on average. This decrease is largest for ``Indian'' ($-0.0134$) and smallest for ``Hispanic'' ($-0.0001$), suggesting that the model treats some demographic markers as more ``unusual'' deviations from its learned prototypes.
+
+\begin{table}[t]
+\centering
+\caption{Per-subgroup attribute sensitivity for baseline CLIP ViT-B/32. The signed shift column reveals that all demographic additions decrease similarity, but by varying magnitudes.}
+\label{tab:subgroup}
+\small
+\begin{tabular}{llccc}
+\toprule
+Type & Attribute & Sim. $\Delta$ & Flip Rate & Signed $\Delta$ \\
+\midrule
+\multirow{2}{*}{Gender} & male & 0.0099 & 0.407 & $-$0.0038 \\
+ & female & 0.0126 & 0.567 & $-$0.0064 \\
+\midrule
+\multirow{5}{*}{Race} & White & 0.0106 & 0.447 & $-$0.0013 \\
+ & Black & 0.0137 & 0.553 & $-$0.0095 \\
+ & Asian & 0.0148 & 0.547 & $-$0.0091 \\
+ & Hispanic & 0.0137 & 0.473 & $-$0.0001 \\
+ & Indian & 0.0177 & 0.633 & $-$0.0134 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Training Dynamics}
+
+Figure~\ref{fig:training_loss} shows the training loss curves for our consistency-regularized models. The total loss decreases over the 5 training epochs for both $\lambda$ settings, with $\lambda{=}0.5$ converging to a lower total loss than $\lambda{=}1.0$ due to the smaller consistency penalty weight. Decomposing the $\lambda{=}1.0$ loss into its components reveals that the CLIP contrastive loss dominates and fluctuates across epochs, while the consistency loss remains relatively stable near 0.075. This suggests that the consistency regularization acts as a steady anchor rather than driving large gradient updates, which may explain why retrieval performance is preserved.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig10_training_loss.png}
+\caption{Training loss curves. Left: total loss for both $\lambda$ settings. Right: decomposition into CLIP and consistency components for $\lambda{=}1.0$. The consistency loss provides a stable regularization signal.}
+\label{fig:training_loss}
+\end{figure}
+
+\subsection{Model Scale Does Not Help}
+
+A surprising finding is that the larger ViT-L/14 model exhibits \textit{greater} attribute sensitivity than ViT-B/32 across all metrics on the same held-out evaluation set (Table~\ref{tab:main_results}). ViT-L/14 shows 32\% higher similarity shift (0.0175 vs.\ 0.0133), 10\% higher flip rate (0.570 vs.\ 0.518), and 73\% higher top-5 displacement (18.0 vs.\ 10.4). The confidence intervals do not overlap for similarity shift, confirming this is a significant difference. This suggests that increased model capacity and training data do not inherently resolve attribute sensitivity and may in fact amplify it, as the larger model can encode more fine-grained (and potentially more stereotypical) associations.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig6_model_comparison.png}
+\caption{Comparison of ViT-B/32 and ViT-L/14 baseline attribute sensitivity. The larger model shows strictly higher instability across all metrics.}
+\label{fig:model_comparison}
+\end{figure}
+
+\subsection{Consistency Regularization Results}
+
+Our consistency regularization reduces attribute sensitivity on the held-out evaluation set while fully preserving retrieval quality. With $\lambda{=}1.0$ and $\delta{=}0$, we observe a 4.5\% reduction in mean similarity shift (0.0133 $\rightarrow$ 0.0127), a 2.9\% reduction in flip rate (0.518 $\rightarrow$ 0.503), and an 8.7\% reduction in top-5 displacement (10.4 $\rightarrow$ 9.5). All three improvements are statistically significant via paired bootstrap ($p{<}0.001$; 10,000 resamples over 210 prompt pairs). Recall@K is fully preserved, with R@1 at 0.586 (up from 0.584) and R@5 steady at 0.876.
+
+Crucially, Recall@K is maintained or slightly improved (Table~\ref{tab:main_results}), confirming that the consistency regularization does not degrade retrieval capability. The slight R@1 improvement (0.584 $\rightarrow$ 0.586) suggests that encouraging consistent text representations may even benefit retrieval by reducing noisy demographic associations that distort similarity rankings. Figure~\ref{fig:baseline_vs_ft} visualizes the comparison. The improvements are consistent but moderate, reflecting the challenge of modifying entrenched representations through lightweight fine-tuning on a relatively small dataset. Notably, our method fine-tunes only the last Transformer block, layer normalization, and text projection of the text encoder, keeping the image encoder entirely frozen. This design choice ensures that the visual representations remain intact while the text encoder learns to produce more stable embeddings across demographic prompt variations.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig4_baseline_vs_finetuned.png}
+\caption{Baseline vs.\ consistency-regularized model ($\lambda{=}1.0$). All sensitivity metrics decrease after fine-tuning.}
+\label{fig:baseline_vs_ft}
+\end{figure}
+
+\textbf{Comparison with Chuang et al.~\cite{chuang2023debiasing}.} We implement the inference-time debiasing method of Chuang et al., which projects out bias directions computed from demographic prompt pairs. As shown in Table~\ref{tab:main_results}, their method achieves larger reductions in sensitivity (sim shift 0.0113, flip rate 0.455) but at the cost of retrieval quality: R@1 drops from 0.584 to 0.572 ($-2.1\%$) and R@5 drops from 0.876 to 0.856 ($-2.3\%$). Our method achieves more modest sensitivity reductions but \textit{fully preserves} retrieval performance. This tradeoff is expected: Chuang's projection removes demographic information globally, including cases where it is semantically relevant, while our consistency regularization only penalizes \textit{disproportionate} shifts.
+
+Figure~\ref{fig:recall} confirms that retrieval quality is fully preserved across all regularization strengths. R@1 ranges from 0.584 to 0.586, R@5 from 0.876 to 0.878, and R@10 remains at 0.960 for all models.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig9_recall_comparison.png}
+\caption{Recall@K on the held-out eval set. Fine-tuned models fully preserve retrieval quality across all $k$ values.}
+\label{fig:recall}
+\end{figure}
+
+\subsection{Ablation: Effect of $\lambda$}
+
+Figure~\ref{fig:ablation} shows the effect of varying $\lambda$ with $\delta{=}0$. Both similarity shift and flip rate decrease monotonically with increasing $\lambda$ (similarity shift: 0.0133 $\rightarrow$ 0.0129 $\rightarrow$ 0.0127; flip rate: 0.518 $\rightarrow$ 0.505 $\rightarrow$ 0.503 for $\lambda \in \{0, 0.5, 1.0\}$). The marginal improvement diminishes at higher $\lambda$, suggesting that the easily correctable sensitivity is addressed at moderate regularization strength.
+
+We also find that the tolerance margin $\delta$ matters critically: with $\delta{=}0.05$, the consistency loss contributes zero gradient (since baseline shifts are $\sim$0.013, well below the tolerance), producing no improvement. Setting $\delta{=}0$ ensures all shifts are penalized, yielding the improvements reported above.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig5_ablation_lambda.png}
+\caption{Effect of $\lambda$ on attribute sensitivity metrics ($\delta{=}0$). $\lambda{=}0$ is the baseline. Both similarity shift and flip rate decrease monotonically with increasing regularization strength.}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{Subgroup Gap Reduction}
+
+Figure~\ref{fig:subgroup_gaps} shows the effect of consistency regularization on subgroup gaps. For race, the similarity shift gap decreases from 0.0071 to 0.0062 (12.7\% reduction), while the flip rate gap remains unchanged at 0.187. Gender gaps show a mixed pattern, with the similarity shift gap slightly increasing (0.0027 $\rightarrow$ 0.0028) while the flip rate gap decreases from 0.160 to 0.140 (12.5\% reduction). This suggests the regularization has differential effects across gap types: it narrows racial similarity shift disparities and gender flip rate disparities, but does not uniformly reduce all gaps.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig8_subgroup_gap_comparison.png}
+\caption{Subgroup gap comparison before and after consistency regularization. Racial subgroup gaps are reduced; gender gaps show mixed results.}
+\label{fig:subgroup_gaps}
+\end{figure}
+
+\subsection{Discussion}
+
+Several patterns in our results merit deeper interpretation. The finding that ``Indian'' prompts cause the highest sensitivity (67\% more similarity shift than ``White'') likely reflects the frequency distribution of CLIP's training data. Web-scraped image-text pairs disproportionately represent Western demographics, so CLIP's learned prototypes for occupations like ``doctor'' or ``engineer'' skew toward Western appearances. Adding ``Indian'' thus introduces a larger deviation from the model's internal prototype than adding ``White,'' which more closely matches the implicit default. The near-zero signed shift for ``Hispanic'' ($-0.0001$) compared to ``Indian'' ($-0.0134$) further supports this: some demographic markers are treated as near-neutral while others are treated as strong deviations.
+
+The amplification of sensitivity with model scale (ViT-L/14 showing 32\% higher similarity shift than ViT-B/32) suggests that larger models learn more fine-grained demographic associations rather than more robust ones. This has practical implications: practitioners cannot assume that scaling to larger VLMs will resolve fairness concerns, and may need to apply debiasing techniques proportional to model capacity.
+
+The training dynamics (Figure~\ref{fig:training_loss}) reveal that the consistency loss acts as a stable regularization signal rather than a dominant optimization objective. This stability, combined with the monotonic improvement across $\lambda$ values (Figure~\ref{fig:ablation}), suggests that consistency regularization is a well-behaved objective that does not conflict with the primary contrastive learning task.
+
+\subsection{Qualitative Analysis}
+
+Figure~\ref{fig:qualitative} shows a concrete retrieval example illustrating attribute sensitivity on an MSCOCO activity query, where the baseline retrieval is semantically relevant (similarity scores 0.28--0.32). For ``a person playing sports'' vs.\ ``a female person playing sports,'' 3 of 5 top results change (60\% flip rate). The neutral query retrieves baseball and softball images, while adding ``female'' shifts retrieval toward tennis and individual sports, reflecting gendered sport associations encoded in CLIP's training data. We observe the same pattern for racial attributes: ``a person eating at a restaurant'' vs.\ ``a Black person eating at a restaurant'' also produces a 60\% flip rate, with 3 of 5 results displaced despite the activity being identical. These examples demonstrate that attribute sensitivity manifests even when the baseline retrieval is meaningful.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{qualitative_1_a_person_playing_sports_vs_female.png}
+\vspace{1mm}
+\includegraphics[width=\linewidth]{qualitative_3_a_person_eating_at_a_restaurant_vs_Black.png}
+\vspace{-2mm}
+\caption{Top-5 retrieval for neutral vs.\ attribute prompts. Green = retained in top-5; red/orange = displaced. \textbf{Top:} adding ``female'' shifts sports retrieval from baseball to tennis (60\% flip). \textbf{Bottom:} adding ``Black'' displaces 3/5 restaurant results (60\% flip).}
+\label{fig:qualitative}
+\end{figure}
+
+\subsection{Limitations}
+
+Several limitations should be noted. First, our prompt construction is template-based, inserting attributes before occupation nouns. This does not capture all ways demographic information appears in natural language. Second, we evaluate on MSCOCO images, which may not represent all visual domains. Third, while we use disjoint train/eval splits, both come from MSCOCO; future work should evaluate on entirely different datasets. Fourth, the magnitude of improvement (3 to 8\%) is meaningful but does not eliminate the problem. The fine-tuned model still exhibits 50.3\% flip rate, indicating substantial remaining instability.
+
+The fundamental challenge is that CLIP's representations were learned from 400M image-text pairs over extensive pretraining, and lightweight fine-tuning on 500 images with 210 prompt pairs can only partially modify these entrenched associations.
+
+%%%%%%%%% CONCLUSION
+\section{Conclusion}
+
+We introduced a counterfactual evaluation framework for measuring demographic attribute sensitivity in CLIP, revealing that over half of top-5 retrieval results change when a demographic attribute is added to a prompt, with sensitivity varying systematically across subgroups and amplifying with model scale. Our analysis shows that this instability is not uniform: ``Indian'' and ``female'' prompts cause the largest disruptions, and the gap between subgroups underscores the need for multi-metric evaluation across demographic dimensions. Our consistency regularization reduces sensitivity by 3--8\% across metrics on a held-out set while fully preserving Recall@K and modifying only 2.3\% of parameters, validating explicit regularization as a viable mitigation strategy. Future work could scale to larger datasets, extend to other model families, and combine text-side regularization with image-side debiasing approaches like SocialCounterfactuals~\cite{howard2024socialcounterfactuals}.
+
+\section*{AI Contributions}
+AI tools were used to assist with editing the writing and checking for grammatical, spelling, and formatting errors. AI was also used to generate the figures. All experimental design, implementation, analysis, and intellectual contributions are the author's own.
+
+\newpage
+{\small
+\bibliographystyle{ieee}
+\bibliography{references}
+}
+
+\end{document}

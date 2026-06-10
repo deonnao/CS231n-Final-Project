@@ -1,0 +1,14 @@
+\begin{table}[t]
+\centering
+\caption{Attribute sensitivity and retrieval metrics on held-out eval set (images 500--999). Lower sensitivity values indicate greater stability; higher recall is better.}
+\label{tab:main_results}
+\begin{tabular}{lccccc}
+\toprule
+Model & Sim. Shift & Flip Rate & Top-5 Disp. & R@1 & R@5 \\
+\midrule
+Baseline ViT-B/32 & 0.0133 & 0.518 & 10.4 & 0.584 & 0.876 \\
++ Consist. Reg. ($\lambda$=1.0) & 0.0127 & 0.503 & 9.5 & 0.586 & 0.876 \\
+Baseline ViT-L/14 & 0.0175 & 0.570 & 18.0 & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}

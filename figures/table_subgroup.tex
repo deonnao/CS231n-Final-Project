@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Per-subgroup attribute sensitivity on held-out eval set (baseline CLIP ViT-B/32). Similarity shift and flip rate vary across demographic attributes.}
+\label{tab:subgroup}
+\begin{tabular}{llcccc}
+\toprule
+Type & Attribute & Sim. Shift & Flip Rate & Signed Shift \\
+\midrule
+Gender & male & 0.0099 & 0.407 & -0.0038 \\
+ & female & 0.0126 & 0.567 & -0.0064 \\
+\midrule
+Race & White & 0.0106 & 0.447 & -0.0013 \\
+ & Black & 0.0137 & 0.553 & -0.0095 \\
+ & Asian & 0.0148 & 0.547 & -0.0091 \\
+ & Hispanic & 0.0137 & 0.473 & -0.0001 \\
+ & Indian & 0.0177 & 0.633 & -0.0134 \\
+\bottomrule
+\end{tabular}
+\end{table}

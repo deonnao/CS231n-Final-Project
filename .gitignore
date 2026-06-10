@@ -1,0 +1,17 @@
+# Data (COCO dataset, too large for GitHub)
+data/
+
+# Model checkpoints
+*.pt
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
